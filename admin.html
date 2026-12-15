@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>【管理者用】3D校内マップ ピン設定画面</title>
+    <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
+
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            padding: 12px;
+            font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", MeiRyo, sans-serif;
+            background-color: #eceff1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            color: #263238;
+        }
+        header { margin-top: 10px; margin-bottom: 15px; text-align: center; }
+        h1 { margin: 0; font-size: 20px; color: #d84315; }
+        p.sub { margin: 6px 0 0 0; font-size: 13px; color: #546e7a; }
+
+        .main-layout { display: flex; flex-direction: column; gap: 16px; width: 94vw; max-width: 1200px; }
+        @media (min-width: 900px) { .main-layout { flex-direction: row; align-items: stretch; } }
+
+        .viewer-container { position: relative; width: 100%; height: 380px; }
+        @media (min-width: 900px) { .viewer-container { flex: 1; height: 75vh; min-height: 520px; } }
+
+        model-viewer {
+            display: block; width: 100%; height: 100%;
+            background-color: #ffffff; border: 2px solid #cfd8dc; border-radius: 16px; cursor: crosshair;
+        }
+
+        .Hotspot {
+            background: #00acc1; border-radius: 20px; border: 2px solid #ffffff;
+            color: white; height: 28px; padding: 0 10px; font-weight: bold; font-size: 11px;
+            opacity: 0.7; pointer-events: none;
+        }
+        .Hotspot.event-pin { background: #ff7043; opacity: 1; }
+        .Hotspot.preview-pin { background: #fbc02d; color: #333; opacity: 1; }
+
+        .admin-panel {
+            width: 100%; background: #ffffff; border: 2px solid #cfd8dc; border-radius: 16px;
+            padding: 16px; display: flex; flex-direction: column; gap: 16px;
+        }
+        @media (min-width: 900px) { .admin-panel { width: 360px; max-height: 75vh; overflow-y: auto; } }
+
+        .panel-section { border-bottom: 1px solid #eceff1; padding-bottom: 14px; }
+        .panel-title { font-size: 15px; font-weight: bold; color: #37474f; margin-bottom: 10px; }
+
+        .form-group { margin-bottom: 10px; }
+        .form-group label { display: block; font-size: 12px; font-weight: bold; margin-bottom: 4px; color: #455a64; }
+        .form-group input, .form-group textarea, .form-group select {
+            width: 100%; padding: 8px 10px; border: 1px solid #b0bec5; border-radius: 8px; font-size: 13px;
+        }
+        .form-group input[readonly] { background: #f5f5f5; color: #666; }
+
+        .submit-btn {
+            width: 100%; padding: 12px; background: #ff7043; color: white; border: none;
+            border-radius: 8px; font-size: 14px; font-weight: bold; cursor: pointer;
+        }
+        .submit-btn:hover { background: #e64a19; }
+        .submit-btn:disabled { background: #b0bec5; cursor: not-allowed; }
+
+        .back-link-btn {
+            display: block; width: 100%; text-align: center; padding: 10px; background: #00acc1;
+            color: white; border-radius: 8px; font-size: 13px; font-weight: bold; text-decoration: none;
+        }
+        .back-link-btn:hover { background: #00838f; }
+
+        .pin-item {
+            display: flex; justify-content: space-between; align-items: center;
+            background: #fafafa; border: 1px solid #e0e0e0; padding: 8px 10px;
+            border-radius: 8px; margin-bottom: 6px; font-size: 13px;
+        }
+        .delete-btn {
+            background: #ef5350; color: white; border: none; border-radius: 6px;
+            padding: 4px 10px; font-size: 11px; font-weight: bold; cursor: pointer;
+        }
+        .delete-btn:hover { background: #c62828; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🛠 【管理者用】イベントピン配置ツール</h1>
+        <p class="sub">3Dマップ上のピンを立てたい場所をクリックして座標を取得してください</p>
+    </header>
+
+    <div class="main-layout">
+        <div class="viewer-container">
+            <model-viewer
+                id="school-viewer"
+                src="学校.glb"
+                camera-controls
+                shadow-intensity="0.5"
+                exposure="1"
+                camera-orbit="0deg 55deg 12m">
+
+                <button class="Hotspot" slot="hotspot-bldg-1" data-position="-76m 10m -30m" data-normal="0m 1m 0m">本館</button>
+                <button class="Hotspot" slot="hotspot-bldg-2" data-position="-18m 10m -30m" data-normal="0m 1m 0m">1号館</button>
+                <button class="Hotspot" slot="hotspot-bldg-3" data-position="9m 10m 0m" data-normal="0m 1m 0m">2号館</button>
+                <button class="Hotspot" slot="hotspot-bldg-4" data-position="18m 10m -18m" data-normal="0m 1m 0m">3号館</button>
+                <button class="Hotspot" slot="hotspot-bldg-5" data-position="25m 10m -35m" data-normal="0m 1m 0m">4号館</button>
+                <button class="Hotspot" slot="hotspot-bldg-6" data-position="-40m 10m 30m" data-normal="0m 1m 0m">高専会館</button>
+                <button class="Hotspot" slot="hotspot-bldg-7" data-position="-41m 10m -30m" data-normal="0m 1m 0m">図書館</button>
+                <button class="Hotspot" slot="hotspot-bldg-8" data-position="58m 10m -8m" data-normal="0m 1m 0m">体育館</button>
+                <button class="Hotspot" slot="hotspot-bldg-9" data-position="58m 10m -34m" data-normal="0m 1m 0m">学生会館</button>
+                <button class="Hotspot" slot="hotspot-bldg-10" data-position="80m 10m -7m" data-normal="0m 1m 0m">武道場</button>
+            </model-viewer>
+        </div>
+
+        <div class="admin-panel">
+            <a href="index.html" class="back-link-btn">← 元の校内マップへ戻る</a>
+
+            <div class="panel-section">
+                <div class="panel-title">1. 新しいピンを登録</div>
+                
+                <div class="form-group">
+                    <label>選択中の3D座標（モデルをクリックで自動入力）</label>
+                    <input type="text" id="pos-input" readonly placeholder="3Dモデル上をクリックしてください">
+                </div>
+
+                <div class="form-group">
+                    <label>カテゴリ</label>
+                    <select id="category-input">
+                        <option value="模擬店・飲食">模擬店・飲食</option>
+                        <option value="展示・体験">展示・体験</option>
+                        <option value="ステージ・イベント">ステージ・イベント</option>
+                        <option value="案内・受付">案内・受付</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>名称（ピンに表示される名前）*</label>
+                    <input type="text" id="name-input" placeholder="例：3年A組 焼きそば屋">
+                </div>
+
+                <div class="form-group">
+                    <label>詳細説明（タップ時に表示）</label>
+                    <textarea id="desc-input" rows="3" placeholder="例：1パック300円！中庭テントにて販売中です。"></textarea>
+                </div>
+
+                <button id="submit-btn" class="submit-btn" onclick="registerPin()">マップにピンを登録する</button>
+            </div>
+
+            <div>
+                <div class="panel-title">2. 登録済みのイベントピン一覧</div>
+                <div id="registered-pins-list">
+                    <p style="font-size: 12px; color: #78909c;">読み込み中...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 簡易パスワードロック
+        const ADMIN_PASS = "kousen2026";
+        if (prompt("管理者パスワードを入力してください") !== ADMIN_PASS) {
+            alert("パスワードが違います。元のマップへ戻ります。");
+            location.href = "index.html";
+        }
+
+        // ★★★ ここにGoogle Apps ScriptのウェブアプリURLを貼り付けてください ★★★
+        const GAS_URL = "ここにスプレッドシートのウェブアプリURLを貼り付け";
+
+        const viewer = document.getElementById('school-viewer');
+        let selectedPosition = "";
+
+        // 初回読み込み
+        document.addEventListener('DOMContentLoaded', fetchPins);
+
+        // 3Dモデルクリックで座標取得
+        viewer.addEventListener('click', (event) => {
+            const hit = viewer.positionAndNormalFromPoint(event.clientX, event.clientY);
+            if (hit) {
+                const x = hit.position.x.toFixed(2);
+                const y = hit.position.y.toFixed(2);
+                const z = hit.position.z.toFixed(2);
+                selectedPosition = `${x}m ${y}m ${z}m`;
+
+                document.getElementById('pos-input').value = selectedPosition;
+
+                const oldPreview = document.getElementById('preview-hotspot');
+                if (oldPreview) oldPreview.remove();
+
+                const previewBtn = document.createElement('button');
+                previewBtn.id = 'preview-hotspot';
+                previewBtn.className = 'Hotspot preview-pin';
+                previewBtn.slot = 'hotspot-preview';
+                previewBtn.setAttribute('data-position', selectedPosition);
+                previewBtn.setAttribute('data-normal', '0m 1m 0m');
+                previewBtn.textContent = '📍 ここに配置';
+                viewer.appendChild(previewBtn);
+            }
+        });
+
+        // スプレッドシートから一覧を取得・表示
+        function fetchPins() {
+            fetch(GAS_URL)
+                .then(res => res.json())
+                .then(pins => {
+                    const listContainer = document.getElementById('registered-pins-list');
+                    listContainer.innerHTML = '';
+                    document.querySelectorAll('.Hotspot.event-pin').forEach(el => el.remove());
+
+                    if (pins.length === 0) {
+                        listContainer.innerHTML = '<p style="font-size: 12px; color: #78909c;">現在登録されているピンはありません。</p>';
+                        return;
+                    }
+
+                    pins.forEach((data) => {
+                        const btn = document.createElement('button');
+                        btn.className = 'Hotspot event-pin';
+                        btn.slot = `hotspot-event-${data.id}`;
+                        btn.setAttribute('data-position', data.position);
+                        btn.setAttribute('data-normal', '0m 1m 0m');
+                        btn.textContent = `🎪 ${data.name}`;
+                        viewer.appendChild(btn);
+
+                        const item = document.createElement('div');
+                        item.className = 'pin-item';
+                        item.innerHTML = `
+                            <div>
+                                <div style="font-weight: bold; color: #006064;">🎪 ${data.name}</div>
+                                <div style="font-size: 11px; color: #78909c;">${data.category}</div>
+                            </div>
+                            <button class="delete-btn" onclick="deletePin('${data.id}', '${data.name}')">削除</button>
+                        `;
+                        listContainer.appendChild(item);
+                    });
+                });
+        }
+
+        // ピンをスプレッドシートへ登録
+        function registerPin() {
+            const name = document.getElementById('name-input').value.trim();
+            const category = document.getElementById('category-input').value;
+            const desc = document.getElementById('desc-input').value.trim();
+            const submitBtn = document.getElementById('submit-btn');
+
+            if (!selectedPosition) {
+                alert("先に3Dモデル上のピンを立てたい場所をクリックしてください。");
+                return;
+            }
+            if (!name) {
+                alert("名称を入力してください。");
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = "登録中...";
+
+            fetch(GAS_URL, {
+                method: 'POST',
+                body: JSON.stringify({
+                    action: 'add',
+                    name: name,
+                    category: category,
+                    description: desc,
+                    position: selectedPosition
+                })
+            })
+            .then(res => res.json())
+            .then(() => {
+                alert(`「${name}」を登録しました！`);
+                document.getElementById('name-input').value = '';
+                document.getElementById('desc-input').value = '';
+                document.getElementById('pos-input').value = '';
+                selectedPosition = "";
+                const oldPreview = document.getElementById('preview-hotspot');
+                if (oldPreview) oldPreview.remove();
+                fetchPins();
+            })
+            .catch(err => alert("エラーが発生しました: " + err))
+            .finally(() => {
+                submitBtn.disabled = false;
+                submitBtn.textContent = "マップにピンを登録する";
+            });
+        }
+
+        // ピンを削除
+        function deletePin(id, name) {
+            if (!confirm(`「${name}」のピンを削除しますか？`)) return;
+
+            fetch(GAS_URL, {
+                method: 'POST',
+                body: JSON.stringify({
+                    action: 'delete',
+                    id: id
+                })
+            })
+            .then(res => res.json())
+            .then(() => {
+                fetchPins();
+            });
+        }
+    </script>
+</body>
+</html>
