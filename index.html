@@ -425,6 +425,9 @@
         model-viewer.hide-AED-hotspots .Hotspot.AED-pin {
             display: none !important;
         }
+        model-viewer.hide-event-hotspots .Hotspot.event-pin {
+            display: none !important;
+        }
 
        /* トイレとゴミ箱のピン */
         .Hotspot.toire-pin {
@@ -449,6 +452,16 @@
         }
         .Hotspot.AED-pin:hover, .Hotspot.AED-pin:active {
             background: #00796b;
+        }
+
+        /* イベント・模擬店用ピン */
+        .Hotspot.event-pin {
+            background: #ff7043;
+            border-color: #ffffff;
+            z-index: 5;
+        }
+        .Hotspot.event-pin:hover, .Hotspot.event-pin:active {
+            background: #e64a19;
         }
 
         /* ピン切替ボタン */
@@ -483,8 +496,35 @@
             background: #26a69a;
         }
 
+        .toggle-btn.event-btn {
+            background: #ff7043;
+        }
+        .toggle-btn.event-btn:hover {
+            background: #e64a19;
+        }
+
         .toggle-btn.off {
             background: #78909c !important;
+        }
+
+        /* 管理者画面への移動リンクボタン */
+        .admin-link-btn {
+            display: block;
+            width: 100%;
+            text-align: center;
+            margin-top: 10px;
+            padding: 8px;
+            background: #eceff1;
+            color: #455a64;
+            border: 1px solid #cfd8dc;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: bold;
+            text-decoration: none;
+            transition: background 0.2s;
+        }
+        .admin-link-btn:hover {
+            background: #cfd8dc;
         }
     </style>
 </head>
@@ -503,8 +543,7 @@
         <!-- 3Dビューワーエリア -->
         <div class="viewer-container">
            
-
-            <!-- 3Dモデル表示タグ (ご指定の座標・設定を適用した10棟分のピン配置) -->
+            <!-- 3Dモデル表示タグ（元のピン配置は一切変更なし） -->
             <model-viewer
                 id="school-viewer"
                 class="hide-toire-hotspots hide-gomi-hotspots hide-AED-hotspots"
@@ -593,8 +632,6 @@
                     AED
                 </button>
 
-
-
             </model-viewer>
             
         </div>
@@ -644,6 +681,9 @@
                         <span> 武道場</span>
                     </button>
     
+                    <button id="toggle-event-btn" class="toggle-btn event-btn" onclick="toggleEventHotspots()">
+                    🎪 イベントピン：ON
+                    </button>
                     <button id="toggle-toire-btn" class="toggle-btn off" onclick="toggleToireHotspots()">
                     🚻 トイレピン：OFF
                     </button>
@@ -653,10 +693,11 @@
                     <button id="toggle-AED-btn" class="toggle-btn AED-btn off" onclick="toggleAEDHotspots()">
                     AEDピン：OFF
                     </button>
-                    <div class="building-list">
                 </div>
             </div>
 
+            <!-- 管理者画面へ移動するボタン -->
+            <a href="admin.html" class="admin-link-btn">⚙ 管理者用画面へ（ピン編集）</a>
         </div>
 
     </div>
@@ -694,9 +735,19 @@
         </div>
     </div>
 
+    <!-- イベント詳細モーダル -->
+    <div id="event-modal" class="modal-overlay">
+        <div class="modal-card" style="text-align: left;">
+            <button class="close-btn" onclick="closeModal('event-modal')">&times;</button>
+            <span id="event-modal-category" style="background: #ff7043; color: white; font-size: 11px; font-weight: bold; padding: 3px 10px; border-radius: 12px;">イベント・模擬店</span>
+            <h3 id="event-modal-title" style="margin: 10px 0 8px 0; color: #006064; font-size: 18px;">模擬店名</h3>
+            <p id="event-modal-desc" style="font-size: 13px; color: #333; line-height: 1.6; white-space: pre-wrap; background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0; margin: 0;">詳細説明</p>
+        </div>
+    </div>
 
     <script>
-
+        // ★★★ ここにGoogle Apps ScriptのウェブアプリURLを貼り付けてください ★★★
+        const GAS_URL = "https://script.google.com/macros/s/AKfycbxzOcBkE_9CfS4_MmhARvaOB0tzRec5YhfwHyaualLLKkPw795TMoEDKeMt4Z4bfUdAaA/exec";
         
         const floorPlanImages = {
             '本館': {
@@ -742,7 +793,8 @@
                 1: 'images/武道場.png'
             }
         };
-// 校舎・階数ごとのデータ構造
+
+        // 校舎・階数ごとのデータ構造
         const schoolData = {
             '本館': {
                 floors: [1, 2, 3, 4],
@@ -818,20 +870,70 @@
             }
         };
 
-        
         let currentBuilding = '';
         let currentFloor = 1;
 
         // ページ初期化処理
         document.addEventListener('DOMContentLoaded', () => {
             init3DViewer();
+            loadEventPins();
         });
 
-        // 3Dモデル読み込み----------------------------------------------------------------------------------------------------------------------------------------------//
-        //--------------------------------------------------------------------------------------------------------------------------------------------------------------//
+        // 3Dモデル読み込み
         function init3DViewer() {
              const viewer = document.getElementById('school-viewer');
              viewer.src = '学校.glb';
+        }
+
+        // スプレッドシートからイベントピンを読み込んで3Dマップに追加
+        function loadEventPins() {
+            const viewer = document.getElementById('school-viewer');
+
+            fetch(GAS_URL)
+                .then(response => response.json())
+                .then(pins => {
+                    document.querySelectorAll('.Hotspot.event-pin').forEach(el => el.remove());
+
+                    pins.forEach((data) => {
+                        const btn = document.createElement('button');
+                        btn.className = 'Hotspot event-pin';
+                        btn.slot = `hotspot-event-${data.id}`;
+                        btn.setAttribute('data-position', data.position);
+                        btn.setAttribute('data-normal', '0m 1m 0m');
+                        btn.textContent = `🎪 ${data.name}`;
+
+                        btn.onclick = () => {
+                            openEventModal(data.name, data.category || '模擬店・イベント', data.description || '詳細情報はありません');
+                        };
+
+                        viewer.appendChild(btn);
+                    });
+                })
+                .catch(err => console.error('ピン読み込みエラー:', err));
+        }
+
+        // イベント詳細モーダルを開く
+        function openEventModal(title, category, description) {
+            document.getElementById('event-modal-title').textContent = title;
+            document.getElementById('event-modal-category').textContent = category;
+            document.getElementById('event-modal-desc').textContent = description;
+            document.getElementById('event-modal').classList.add('active');
+        }
+
+        // イベントピン表示切替
+        function toggleEventHotspots() {
+             const viewer = document.getElementById('school-viewer');
+             const btn = document.getElementById('toggle-event-btn');
+
+             viewer.classList.toggle('hide-event-hotspots');
+
+             if (!viewer.classList.contains('hide-event-hotspots')) {
+                 btn.textContent = '🎪 イベントピン：ON';
+                 btn.classList.remove('off'); 
+             } else {
+                 btn.textContent = '🎪 イベントピン：OFF';
+                 btn.classList.add('off'); 
+             }
         }
 
         function toggleToireHotspots() {
@@ -850,7 +952,7 @@
         }
         function toggleGomiHotspots() {
              const viewer = document.getElementById('school-viewer');
-             const btn = document.getElementById('toggle-gomi-btn')
+             const btn = document.getElementById('toggle-gomi-btn');
 
              viewer.classList.toggle('hide-gomi-hotspots');
 
@@ -864,7 +966,7 @@
         }
         function toggleAEDHotspots() {
              const viewer = document.getElementById('school-viewer');
-             const btn = document.getElementById('toggle-AED-btn')
+             const btn = document.getElementById('toggle-AED-btn');
 
              viewer.classList.toggle('hide-AED-hotspots');
 
@@ -877,7 +979,6 @@
              }
         }
 
-
         // 階数選択モーダルを開く
         function openFloorSelector(buildingName) {
             currentBuilding = buildingName;
@@ -887,13 +988,11 @@
             const container = document.getElementById('floor-buttons-container');
             container.innerHTML = '';
 
-            
             if (bData.floors.length === 1) {
                 openMapModal(buildingName, 1);
                 return;
             }
 
-            // 階数ボタン
             bData.floors.forEach(floor => {
                 const btn = document.createElement('button');
                 btn.className = 'floor-select-btn';
@@ -916,7 +1015,6 @@
 
             document.getElementById('map-modal-title').textContent = `${buildingName} - ${floor}階 見取り図`;
 
-            // 階の切替
             const tabsContainer = document.getElementById('map-tabs-container');
             tabsContainer.innerHTML = '';
             
@@ -930,10 +1028,7 @@
                 tabsContainer.appendChild(tabBtn);
             });
 
-            
             renderMapContent(buildingName, floor);
-
-            
             renderRoomTags(buildingName, floor);
 
             document.getElementById('map-modal').classList.add('active');
@@ -942,7 +1037,6 @@
         function renderMapContent(building, floor) {
             const container = document.getElementById('map-body-content');
             
-            
             let imagePath = '';
             if (floorPlanImages[building] && floorPlanImages[building][floor]) {
                 imagePath = floorPlanImages[building][floor];
@@ -950,11 +1044,11 @@
                 imagePath = `images/${building}_${floor}F.png`;
             }
 
-               container.innerHTML = `
-                       <img src="${imagePath}" 
-                       alt="${building} ${floor}階 見取り図" 
-                       style="max-width: 100%; max-height: 460px; border-radius: 8px; object-fit: contain;">
-                       `;
+            container.innerHTML = `
+                <img src="${imagePath}" 
+                alt="${building} ${floor}階 見取り図" 
+                style="max-width: 100%; max-height: 460px; border-radius: 8px; object-fit: contain;">
+            `;
         }
 
         // 部屋タグの挿入
